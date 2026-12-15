@@ -58,6 +58,17 @@ with tempfile.TemporaryDirectory(prefix="paddock-mod-tests-") as temporary:
         z.writestr(entry, "/tmp")
     rejected(lambda: mods.operate(symlink, game, store))
     print("PASS ZIP symlink rejected")
+    rar4 = root / "rar4.bin"; rar4.write_bytes(mods.RAR4_MAGIC + b"fixture")
+    rar5 = root / "rar5.bin"; rar5.write_bytes(mods.RAR5_MAGIC + b"fixture")
+    other = root / "other.bin"; other.write_bytes(b"not an archive")
+    assert mods.libarchive_reader(rar4) == "archive_read_support_format_rar"
+    assert mods.libarchive_reader(rar5) == "archive_read_support_format_rar5"
+    assert mods.libarchive_reader(other) == "archive_read_support_format_all"
+    nested = io.BytesIO()
+    with zipfile.ZipFile(nested, "w") as z: z.writestr("embedded.txt", "fixture")
+    rar_with_zip = root / "rar-with-zip.bin"; rar_with_zip.write_bytes(mods.RAR5_MAGIC + nested.getvalue())
+    assert zipfile.is_zipfile(rar_with_zip) and not mods.is_zip_archive(rar_with_zip)
+    print("PASS RAR4 and RAR5 bypass ambiguous embedded archive detection")
     tar = root / "track.tar"
     with tarfile.open(tar, "w") as z:
         for name, content in [("track/ui/ui_track.json", b'{"name":"Test Track"}'), ("track/models.ini", b"[MODEL_0]")]:

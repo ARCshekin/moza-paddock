@@ -14,6 +14,9 @@ import zipfile
 
 MAX_FILES = 100_000
 MAX_BYTES = 25 * 1024**3
+RAR4_MAGIC = b"Rar!\x1a\x07\x00"
+RAR5_MAGIC = b"Rar!\x1a\x07\x01\x00"
+ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 
 
 def safe_relative(name):
@@ -61,15 +64,32 @@ def extract_zip(source, destination):
                     shutil.copyfileobj(src, dst, 1024 * 1024)
 
 
+def libarchive_reader(source):
+    with source.open("rb") as stream:
+        header = stream.read(len(RAR5_MAGIC))
+    if header.startswith(RAR5_MAGIC):
+        return "archive_read_support_format_rar5"
+    if header.startswith(RAR4_MAGIC):
+        return "archive_read_support_format_rar"
+    return "archive_read_support_format_all"
+
+
+def is_zip_archive(source):
+    # zipfile.is_zipfile() searches from the end and can mistake a RAR which
+    # contains an uncompressed ZIP file for the embedded ZIP itself.
+    with source.open("rb") as stream:
+        return stream.read(4) in ZIP_MAGICS
+
+
 def extract_libarchive(source, destination):
     # macOS ships libarchive; it reads 7z and many RAR variants as well as tar.
     name = ctypes.util.find_library("archive")
     if not name:
         raise ValueError("Для этого архива нужен libarchive. Используйте ZIP или папку.")
     lib = C.CDLL(name)
+    reader_name = libarchive_reader(source)
     for function, result, args in [
         ("archive_read_new", C.c_void_p, []),
-        ("archive_read_support_format_all", C.c_int, [C.c_void_p]),
         ("archive_read_support_filter_all", C.c_int, [C.c_void_p]),
         ("archive_read_open_filename", C.c_int, [C.c_void_p, C.c_char_p, C.c_size_t]),
         ("archive_read_next_header", C.c_int, [C.c_void_p, C.POINTER(C.c_void_p)]),
@@ -82,9 +102,13 @@ def extract_libarchive(source, destination):
         ("archive_read_free", C.c_int, [C.c_void_p]),
     ]:
         fn = getattr(lib, function); fn.restype = result; fn.argtypes = args
+    reader = getattr(lib, reader_name, None)
+    if reader is None:
+        raise ValueError("Установленная libarchive не поддерживает этот формат RAR.")
+    reader.restype = C.c_int; reader.argtypes = [C.c_void_p]
     handle = lib.archive_read_new()
     try:
-        lib.archive_read_support_format_all(handle); lib.archive_read_support_filter_all(handle)
+        reader(handle); lib.archive_read_support_filter_all(handle)
         if lib.archive_read_open_filename(handle, os.fsencode(source), 1024 * 1024) != 0:
             raise ValueError("Не удалось открыть архив. Возможно, он повреждён или зашифрован.")
         entry = C.c_void_p(); count = total = expanded = 0
@@ -151,7 +175,7 @@ def operate(source, game, store, install=False):
         if source.is_dir():
             check_tree(source)
             shutil.copytree(source, stage / source.name)
-        elif zipfile.is_zipfile(source):
+        elif is_zip_archive(source):
             extract_zip(source, stage)
         else:
             extract_libarchive(source, stage)
