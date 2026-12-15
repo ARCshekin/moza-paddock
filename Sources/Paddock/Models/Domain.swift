@@ -26,6 +26,28 @@ enum DriveMode: String, Codable, CaseIterable, Identifiable {
     var spawn: String { self == .practice || self == .drift ? "PIT" : self == .hotlap ? "HOTLAP_START" : "START" }
 }
 
+enum GraphicsProfile: String, Codable, CaseIterable, Identifiable {
+    case performance, balanced, quality, ultra
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .performance: return "Производительность"
+        case .balanced: return "Сбалансировано"
+        case .quality: return "Качество"
+        case .ultra: return "Максимум"
+        }
+    }
+    var details: String {
+        switch self {
+        case .performance: return "Минимум эффектов и теней для стабильной частоты кадров"
+        case .balanced: return "Умеренное сглаживание, тени и постобработка"
+        case .quality: return "Чёткие тени, отражения и полная постобработка"
+        case .ultra: return "Максимальное качество для мощной системы"
+        }
+    }
+}
+
 struct ButtonAction: Identifiable {
     let id: String
     let name: String
@@ -99,6 +121,9 @@ struct DriveConfiguration: Codable, Equatable {
     var traction = 1
     var width = 1920
     var height = 1080
+    /// Optional so presets created before graphics profiles keep decoding and
+    /// retain their existing record fingerprint until a profile is selected.
+    var graphicsProfile: GraphicsProfile? = nil
     var bindings: [String: Int] = ["GEARUP": 14, "GEARDN": 13] // one-based HID numbers
     var wheel: WheelInputSettings? = nil
     var wheelSettings: WheelInputSettings {

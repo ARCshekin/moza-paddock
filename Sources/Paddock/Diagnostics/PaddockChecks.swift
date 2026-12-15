@@ -18,6 +18,7 @@ enum PaddockChecks {
         let original = DriveConfiguration()
         let encoded = try JSONEncoder().encode(original)
         try check(!String(decoding: encoded, as: UTF8.self).contains("\"wheel\""), "legacy configurations retain record fingerprints when wheel settings are default")
+        try check(!String(decoding: encoded, as: UTF8.self).contains("graphicsProfile"), "default graphics selection preserves legacy preset encoding")
         let old = try JSONDecoder().decode(DriveConfiguration.self, from: encoded)
         try check(old.wheel == nil, "old presets load with default wheel settings")
         let input = INI("[STEER]\r\nJOY=0 ; wheel\r\nLOCK=900\n[OTHER]\nKEEP=hello=world\n")
@@ -34,6 +35,7 @@ enum PaddockChecks {
         configuration.bindings["BRIDGE_CLUTCH"] = 40
         configuration.bindings["BRIDGE_ESCAPE"] = 39
         configuration.bindings["__EXT_PIT_LIMITER"] = 32
+        configuration.width = 2560; configuration.height = 1440; configuration.graphicsProfile = .quality
         let paths = PaddockPaths(project: PaddockPaths.current.project, bottle: "Steam-3", documentsOverride: temp.appendingPathComponent("Documents"), storeOverride: temp.appendingPathComponent("Store"))
         var independent = paths; independent.runtime = .standalone
         try check(independent.bottleURL == paths.store.appendingPathComponent("Prefixes/assetto") && independent.game != paths.game && independent.documents == paths.documents, "runtime switch isolates prefix while preserving Documents")
@@ -45,11 +47,20 @@ enum PaddockChecks {
         let cfg = paths.documents.appendingPathComponent("cfg")
         let controls = INI(url: cfg.appendingPathComponent("controls.ini"))
         let race = INI(url: cfg.appendingPathComponent("race.ini"))
+        let video = INI(url: cfg.appendingPathComponent("video.ini"))
         try check(race["HEADER", "VERSION"] == "2", "fresh race configuration declares the AC session format")
         try check((0..<4).allSatisfy { race.sections["CAR_\($0)"]?["MODEL_CONFIG"] == "" }, "player and AI entries include required MODEL_CONFIG even when empty")
         try check(race["CAR_0", "MODEL"] == "-", "player entry preserves AC model fallback to RACE/MODEL")
         try check(controls["GEARUP", "BUTTON"] == "13" && controls["GEARDN", "BUTTON"] == "12", "HID buttons become zero-based AC bindings")
         try check(controls["STEER", "LOCK"] == "540" && controls["ACTION_HORN", "JOY"] == "-1", "wheel angle and unassigned actions")
+        try check(video["VIDEO", "WIDTH"] == "2560" && video["VIDEO", "HEIGHT"] == "1440" && video["VIDEO", "AASAMPLES"] == "4" && video["VIDEO", "SHADOW_MAP_SIZE"] == "2048", "graphics selection writes resolution and quality profile")
+        try check(video["CUBEMAP", "SIZE"] == "1024" && video["POST_PROCESS", "QUALITY"] == "3" && video["EFFECTS", "RENDER_SMOKE_IN_MIRROR"] == "1", "quality profile writes reflections, post-processing and effects")
+        var customVideo = video
+        customVideo["VIDEO", "AASAMPLES"] = "6"
+        try customVideo.save(cfg.appendingPathComponent("video.ini"))
+        configuration.graphicsProfile = nil
+        try ConfigurationWriter.write(configuration, paths: paths)
+        try check(INI(url: cfg.appendingPathComponent("video.ini"))["VIDEO", "AASAMPLES"] == "6", "unchanged graphics selection preserves game quality settings")
         try check(race["RACE", "CARS"] == "4" && race["CAR_3", "MODEL"] == configuration.car && race["SESSION_0", "TYPE"] == "3", "race mode creates AI grid")
         try check(race["CAR_0", "SETUP"] == "magione\\test.ini", "car setup ID preserves track directory in Windows form")
         configuration.mode = .hotlap
