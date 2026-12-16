@@ -35,17 +35,18 @@ final class PaddockDelegate: NSObject, NSApplicationDelegate {
 }
 
 enum PaddockTab: String, CaseIterable, Identifiable {
-    case drive = "Заезд", online = "Каталог серверов", serverHost = "Свой сервер", wheel = "Руль и кнопки", presets = "Пресеты", mods = "Моды", records = "Рекорды", runtime = "Запуск"
+    case drive = "Заезд", online = "Каталог серверов", serverHost = "Свой сервер", wheel = "Руль и кнопки", graphics = "Графика", presets = "Пресеты", mods = "Моды", records = "Рекорды", runtime = "Запуск"
     var id: String { rawValue }
     var sidebarTitle: String { self == .online ? "Серверы" : self == .wheel ? "Руль" : rawValue }
     var symbol: String {
-        switch self { case .serverHost: return "server.rack"; case .online: return "network"; case .drive: return "flag.checkered"; case .wheel: return "steeringwheel"; case .presets: return "slider.horizontal.3"; case .mods: return "shippingbox"; case .records: return "stopwatch"; case .runtime: return "desktopcomputer" }
+        switch self { case .serverHost: return "server.rack"; case .online: return "network"; case .drive: return "flag.checkered"; case .wheel: return "steeringwheel"; case .graphics: return "display"; case .presets: return "slider.horizontal.3"; case .mods: return "shippingbox"; case .records: return "stopwatch"; case .runtime: return "desktopcomputer" }
     }
     var subtitle: String {
         switch self {
         case .serverHost: return "Тренировка для друзей на своём компьютере"
         case .online: return "Серверы, свободные машины и подключение"
         case .runtime: return "Wine, Steam и независимый запуск игры"
+        case .graphics: return "Разрешение экрана и профиль качества изображения"
         case .drive: return "Машина, трасса и условия следующего заезда"
         case .wheel: return "MOZA R5 · живой ввод и назначения"
         case .presets: return "Сохранённые конфигурации для быстрого старта"
@@ -59,7 +60,7 @@ enum PaddockNavigation {
     static let groups: [(title: String, symbol: String, items: [PaddockTab])] = [
         ("Онлайн", "network", [.online, .serverHost]),
         ("Библиотека", "square.stack", [.presets, .mods, .records]),
-        ("Настройки", "gearshape", [.wheel, .runtime])
+        ("Настройки", "gearshape", [.wheel, .graphics, .runtime])
     ]
 }
 
@@ -101,6 +102,7 @@ struct PaddockShell: View {
                         case .online: OnlineView(model: model, browser: model.online, lan: model.online.lan)
                         case .serverHost: ServerHostView(model: model, host: model.serverHost)
                         case .wheel: WheelView(model: model)
+                        case .graphics: GraphicsView(model: model)
                         case .presets: PresetsView(model: model)
                         case .mods: ModsView(model: model)
                         case .records: RecordsView(model: model)

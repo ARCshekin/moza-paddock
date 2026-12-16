@@ -101,6 +101,25 @@ enum ConfigurationWriter {
         if fm.fileExists(atPath: trialCFG.path) { try assists.save(trialCFG.appendingPathComponent("assists.ini")) }
         var video = INI(url: cfg.appendingPathComponent("video.ini"))
         video["VIDEO", "FULLSCREEN"] = "0"; video["VIDEO", "WIDTH"] = "\(c.width)"; video["VIDEO", "HEIGHT"] = "\(c.height)"
+        if let profile = c.graphicsProfile {
+            let values: (aa: Int, anisotropic: Int, shadows: Int, cubeSize: Int, faces: Int, post: Int, postQuality: Int, smoke: Int, mirrorSmoke: Int, fxaa: Int)
+            switch profile {
+            case .performance: values = (0, 4, 512, 256, 1, 0, 0, 1, 0, 1)
+            case .balanced: values = (2, 8, 1024, 512, 2, 1, 2, 2, 0, 0)
+            case .quality: values = (4, 16, 2048, 1024, 3, 1, 3, 2, 1, 0)
+            case .ultra: values = (8, 16, 4096, 2048, 6, 1, 5, 3, 1, 0)
+            }
+            video["VIDEO", "AASAMPLES"] = "\(values.aa)"
+            video["VIDEO", "ANISOTROPIC"] = "\(values.anisotropic)"
+            video["VIDEO", "SHADOW_MAP_SIZE"] = "\(values.shadows)"
+            video["CUBEMAP", "SIZE"] = "\(values.cubeSize)"
+            video["CUBEMAP", "FACES_PER_FRAME"] = "\(values.faces)"
+            video["POST_PROCESS", "ENABLED"] = "\(values.post)"
+            video["POST_PROCESS", "QUALITY"] = "\(values.postQuality)"
+            video["EFFECTS", "SMOKE"] = "\(values.smoke)"
+            video["EFFECTS", "RENDER_SMOKE_IN_MIRROR"] = "\(values.mirrorSmoke)"
+            video["EFFECTS", "FXAA"] = "\(values.fxaa)"
+        }
         try video.save(cfg.appendingPathComponent("video.ini"))
     }
 }
