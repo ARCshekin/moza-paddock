@@ -22,9 +22,11 @@ swift build -c release
 .build/release/MozaPaddock --self-test --without-game
 python3 Scripts/check-paddock-mods.py
 python3 Scripts/check-runtime.py
+python3 Scripts/check-session.py
 python3 Scripts/check-server.py
 python3 Scripts/check-csp.py
 python3 Scripts/check-lan.py
+python3 Scripts/check-online.py
 ./Scripts/check-ac-bridge.sh
 ```
 
