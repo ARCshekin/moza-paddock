@@ -14,16 +14,19 @@
 
 ## Быстрый старт
 
-Требования: Apple Silicon Mac, macOS 13+, Command Line Tools, Homebrew LLVM/LLD для Windows-моста; MOZA R5 для управления.
+Требования: Apple Silicon Mac, macOS 13+, Rosetta 2, Xcode Command Line Tools и Homebrew LLVM/LLD для Windows-моста. Для игры нужны купленная Windows-версия Assetto Corsa в Steam, готовая папка Windows Steam с установленной игрой, внешний монитор и MOZA R5.
 
 ```sh
+git clone https://github.com/ARCshekin/moza-paddock.git
+cd moza-paddock
 brew install llvm lld
-./Scripts/build-ac-bridge.sh
-./Scripts/make-paddock-app.sh
+./Scripts/make-paddock-app.sh release --without-server
 open build/MozaPaddock.app
 ```
 
-На этой стадии приложение использует исходный checkout: не перемещайте его после сборки `.app`. Установка и ограничения описаны в [installation](docs/installation.md).
+Скрипт сам собирает Swift-приложение и Windows-мост. Флаг `--without-server` означает только сборку: Wine, Steam, игра и сервер не скачиваются и не изменяются. Среду запуска настройте после открытия приложения во вкладке «Настройки → Запуск».
+
+Первый GitHub Release распространяется как исходный код для локальной сборки. Готового notarized `.app` пока нет. Собранное приложение имеет ad-hoc подпись и использует абсолютный путь к checkout: не переносите одну `.app` отдельно и после перемещения репозитория соберите её заново. Полный сценарий, обновление и диагностика описаны в [инструкции по установке](docs/installation.md).
 
 ## Разделы проекта
 
@@ -42,11 +45,12 @@ open build/MozaPaddock.app
 
 ## Проверки без игры и оборудования
 
+Полный набор команд приведён в [docs/development.md](docs/development.md). Минимальная проверка приложения:
+
 ```sh
 swift build -c release
 .build/release/MozaPaddock --self-test --without-game
 python3 Scripts/check-paddock-mods.py
-python3 Scripts/check-runtime.py
 ./Scripts/check-ac-bridge.sh
 ```
 
@@ -64,8 +68,8 @@ MIT для кода проекта; сторонние компоненты им
 
 ### Серверы
 
-Вкладка «Онлайн»: публичный каталог, поиск и страницы, просмотр свободных машин, прямой адрес/ссылка Content Manager и подключение к обычным pickup-серверам через текущую среду Wine. CSP-серверы и бронирование пока не поддерживаются. [Подробнее](docs/online.md).
+Вкладка «Онлайн»: публичный каталог, поиск и страницы, просмотр свободных машин, прямой адрес/ссылка Content Manager и подключение к pickup-серверам через текущую среду Wine. Серверы с CSP поддерживаются, если выбранная игра содержит включённый патч требуемой сборки; бронирование пока не поддерживается. [Подробнее](docs/online.md).
 
 Разделы интерфейса сгруппированы в «Онлайн», «Библиотека» и «Настройки». В «Онлайн» доступны избранные серверы и [мастер домашнего сервера](docs/server-hosting.md). Сравнение с Content Manager / MOZA Pit House и задачи развития: [feature-roadmap](docs/feature-roadmap.md).
 
-Обычная сборка `.app` теперь автоматически импортирует закреплённый Kunos-сервер из локальной Steam-копии игры и устанавливает Wine. Для сборки без установки зависимостей: `./Scripts/make-paddock-app.sh --without-server`. [Результаты реальных проверок сервера](docs/server-verification.md).
+Сборка без флага `--without-server` дополнительно устанавливает закреплённый Wine и пытается импортировать Kunos-сервер из локальной Steam-копии игры. Используйте её только после подготовки игры; для обычной первой сборки рекомендован безопасный флаг выше. [Результаты реальных проверок сервера](docs/server-verification.md).
